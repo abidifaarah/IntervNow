@@ -1,0 +1,245 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String @id @default(uuid())
+
+  nom           String
+  email         String        @unique
+  mot_de_passe  String 
+  role          String 
+  idE           String
+  idB           String
+  etablissement Etablissement @relation(fields: [idE], references: [idE])
+  bureau        Bureau        @relation(fields: [idB], references: [idB])
+  technicien    Technicien?
+  responsable   Responsable?
+  personnel     Personnel?
+  directeur     Directeur?
+}
+
+model Technicien {
+  id         String @id @default(uuid()) 
+
+  user       User           @relation(fields: [userId], references: [id])
+  userId     String            @unique
+  specialite specialitéTech
+  interventions Intervention[]
+  rapports   Rapport[]
+  
+}
+
+model Responsable {
+  id      String @id @default(uuid())  
+
+  user    User               @relation(fields: [userId], references: [id])
+  userId  String                @unique
+  service serviceResponsable
+}
+
+model Personnel {
+  id       String @id @default(uuid())  
+
+  user     User               @relation(fields: [userId], references: [id])
+  userId   String                @unique
+  fonction fonctionPersonnel
+  reclamations Reclamation[]
+  equipements Equipement []
+  
+}
+
+model Directeur {
+  id     String @id @default(uuid())
+
+  user   User @relation(fields: [userId], references: [id])
+  userId String  @unique
+}
+
+model Etablissement {
+  idE         String @id @default(uuid())
+  Nom         String
+  Adresse     String
+  Email       String
+  Image       String?
+  Region      region
+  Description String
+  users       User[]
+  bureaux     Bureau[]
+  intervention Intervention []
+  rapport Rapport[]
+}
+
+model Bureau {
+  idB           String @id @default(uuid())  
+
+  numero        Int
+  type          typeBureaux
+  idE           String
+  etablissement Etablissement @relation(fields: [idE], references: [idE])
+  users         User[]
+  equipements   Equipement[]
+}
+
+model Equipement {
+  idEq         String @id @default(uuid()) 
+  numero_serie Int  @unique
+  modele       modèleEquipement
+  type         typeEquipement
+  idB          String
+  bureau       Bureau  @relation(fields: [idB], references: [idB])
+  idP          String
+  personnel       Personnel  @relation(fields: [idP], references: [id])
+  reclamations Reclamation[]
+}
+
+model Reclamation {
+  idRec      String @id @default(uuid()) 
+  Titre       String
+  description String
+  Type        typeReclamation
+  DateR       DateTime 
+  etat        etatRéclamation
+  idEq        String
+  idPersonnel String
+  equipement  Equipement       @relation(fields: [idEq], references: [idEq])
+  personnel   Personnel        @relation(fields: [idPersonnel], references: [id])
+  interventions Intervention[]
+}
+
+model Intervention {
+  idInterv   String @id @default(uuid()) 
+
+  Titre       String
+  description String
+  etat        etatIntervention
+  dateInt     DateTime
+  idTechnicien String
+  idRec       String
+  idE String
+  etablissement Etablissement @relation(fields: [idE], references: [idE])
+  technicien  Technicien       @relation(fields: [idTechnicien], references: [id])
+  reclamation Reclamation      @relation(fields: [idRec], references: [idRec])
+  rapports    Rapport[]
+}
+
+model Rapport {
+  idRap      String @id @default(uuid()) 
+  date        DateTime
+  Titre       String
+  idInterv    String
+  idTechnicien String
+  intervention Intervention @relation(fields: [idInterv], references: [idInterv])
+  technicien  Technicien   @relation(fields: [idTechnicien], references: [id])
+  fileUrl      String     // Store the file URL from EdgeStore
+  fileName     String       // Store the original file name
+  idE           String
+  etablissement Etablissement @relation(fields: [idE], references: [idE])
+}
+
+
+enum specialitéTech {
+  Reseaux_et_telecommunications
+  Support_et_assistance_informatique
+  Systemes_et_serveurs
+  Securite_informatique
+}
+
+enum serviceResponsable {
+  Ressources_Humaines
+  Juridique_et_Conformite
+  Comptabilite 
+  Support_et_Maintenance_IT
+  Securite_Informatique
+}
+
+enum fonctionPersonnel {
+  Assistant_Administratif
+  Comptable 
+  Controleur_de_Gestion
+  Developpeur 
+  Responsable_de_Production
+  Charge_de_Clientele
+  Responsable_Qualite
+}
+
+enum typeEquipement {
+  Ordinateur_de_bureau
+  Ordinateur_portable
+  Ecran_Moniteur
+  Imprimante
+  Souris_et_Clavier
+  Photocopieur
+  Casque_audio_et_microphone
+  Webcam
+  Telephone_fixe
+  Routeur_WiFi
+  Switch_reseau
+  Cable_ethernet
+  Video_projecteur
+  Onduleur
+}
+
+enum modèleEquipement {
+  HP
+  Dell
+  Lenovo
+  Acer
+  Asus
+  Epson
+  Canon
+  Fujitsu
+  Apple
+}
+
+enum typeBureaux {
+  Seul
+  Binome
+}
+
+enum region {
+  Kef
+  Tabarka
+  Jendouba
+  Siliana
+  Beja
+  Medjez_El_Bab
+}
+
+enum etatRéclamation {
+  En_cours
+  Resolu
+  En_attente
+  Rejeter
+}
+
+enum typeReclamation {
+  Materiel_informatique
+  Logiciels_et_applications 
+  Reseau_et_connectivite
+  Securite_informatique
+  Problemes_de_serveurs_ou_de_stockage
+  Infrastructure_et_batiment
+  Fournitures_de_bureau
+  Problemes_electriques_non_lies_a_IT
+  Problemes_de_maintenance_generale
+}
+
+enum etatIntervention {
+  En_cours
+  Resolu
+  En_attente
+  Rejeter
+}
+
